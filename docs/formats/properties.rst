@@ -88,6 +88,16 @@ with a space is written with a backslash before it:
 
 Mozilla files use ``\u0020`` instead, for both leading and trailing spaces.
 
+.. _properties#joomla:
+
+Joomla
+======
+
+Double quotes are written as ``\"``. The older ``"_QQ_"`` is still read, but
+Joomla 3.9 deprecated it and Joomla 4 no longer supports it. A backslash is
+written as ``\\`` and is kept when it is read before a character that needs no
+escaping, for example in ``\.``.
+
 .. _properties#not_implemented:
 
 Not implemented

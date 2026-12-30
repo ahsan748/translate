@@ -1152,11 +1152,13 @@ class DialectJoomla(Dialect):
     out_delimiter_wrappers = ""
     encode_trans = str.maketrans(
         {
+            "\\": r"\\",
             "\n": r"\n",
             "\t": r"\t",
-            '"': '"_QQ_"',
+            '"': r"\"",
         }
     )
+    decode_trans = {"\\": "\\", "n": "\n", "t": "\t", '"': '"'}
     # Joomla strips every whitespace character in front of a value.
     value_leading_whitespace = None
 
@@ -1167,10 +1169,14 @@ class DialectJoomla(Dialect):
 
     @classmethod
     def decode(cls, string):
-        string = super().decode(string)
         if len(string) > 2 and string[0] == '"' and string[-1] == '"':
             string = string[1:-1]
-        return string.replace('"_QQ_"', '"')
+        # Joomla 3 also reads "_QQ_", Joomla 4 and later only the escaped quote
+        string = string.replace('"_QQ_"', r"\"")
+        # Joomla keeps the backslash before any other character
+        return re.sub(
+            r"""\\([\\nt"])""", lambda match: cls.decode_trans[match[1]], string
+        )
 
     @classmethod
     def encode(cls, string, encoding=None):  # ruff:ignore[unused-class-method-parameter]

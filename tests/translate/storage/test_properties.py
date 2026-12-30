@@ -1535,7 +1535,7 @@ key=value
         ("personality", "expected"),
         [
             ("strings-utf8", b'"key" = "say \\"hi\\"";\n'),
-            ("joomla", b'key="say "_QQ_"hi"_QQ_""\n'),
+            ("joomla", b'key="say \\"hi\\""\n'),
         ],
     )
     def test_addsourceunit_uses_store_personality(self, personality, expected) -> None:
@@ -1685,7 +1685,32 @@ key=value
         propunit = propfile.units[0]
         assert propunit.name == "VALUE"
         assert propunit.source == 'I am a "value"'
-        propunit.source = 'I am a "value"'
+        assert bytes(propfile) == propsource
+        propunit.source = 'I am another "value"'
+        assert bytes(propfile) == b"""; comment\nVALUE="I am another \\"value\\""\n"""
+
+    @mark.parametrize(
+        ("text", "value"),
+        [
+            ('Click "Save"', r'"Click \"Save\""'),
+            ("One\n\tTwo", r'"One\n\tTwo"'),
+            (r"Only \.php files", r'"Only \\.php files"'),
+            (r"C:\new", r'"C:\\new"'),
+        ],
+    )
+    def test_joomla_quotes_and_backslashes(self, text: str, value: str) -> None:
+        """Test that values are written the way Joomla 4 and later reads them."""
+        propfile = self.propparse(b'VALUE="value"\n', personality="joomla")
+        propfile.units[0].source = text
+        assert bytes(propfile) == f"VALUE={value}\n".encode()
+        propfile = self.propparse(bytes(propfile), personality="joomla")
+        assert propfile.units[0].source == text
+
+    def test_joomla_single_backslash(self) -> None:
+        """Test that Joomla keeps a backslash that does not escape anything."""
+        propsource = rb'VALUE="Only \.php files, not \u0041"' + b"\n"
+        propfile = self.propparse(propsource, personality="joomla")
+        assert propfile.units[0].source == r"Only \.php files, not \u0041"
         assert bytes(propfile) == propsource
 
     def test_joomla_escape(self) -> None:
